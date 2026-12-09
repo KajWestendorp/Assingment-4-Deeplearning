@@ -5,33 +5,6 @@ import matplotlib.pyplot as plt
 from tqdm import trange
 from Q4 import kl
 
-
-
-def ELBO_loss(x, distribution, mu, logvar):
-    """Calculates the negative EBLO loss"""
-   
-    #reconstruction loss formula
-    log_probability = distribution.log_prob(x)
-    log_probability = torch.flatten(log_probability, start_dim=1) # flattening to remove channel
-    r_loss = -torch.sum(log_probability, dim=1)
-    
-    #KL divergence
-    kl_loss = kl(mu, logvar)
-    
-    #adding them
-    loss = kl_loss + r_loss
-    
-    #getting the mean
-    loss = torch.mean(loss)
-    
-    return loss
-
-import torch
-from tqdm import trange
-
-from Q4 import kl
-
-
 def ELBO_loss(x, probabilities, mu, logvar, distribution):
     """Calculate the negative ELBO loss."""
 
@@ -49,11 +22,19 @@ def ELBO_loss(x, probabilities, mu, logvar, distribution):
     
     log_probability = torch.flatten(log_probability, start_dim=1) # remove channels dimension
     r_loss = -torch.sum(log_probability, dim=1)
-    # KL divergence
     kl_loss = kl(mu, logvar)
 
-    # combine losses and average over batch
-    loss = torch.mean(r_loss + kl_loss)
+    # check loss dimensions
+    assert r_loss.shape == (x.size(0),)
+    assert kl_loss.shape == (x.size(0),)
+
+    loss = r_loss + kl_loss
+
+    assert loss.shape == (x.size(0),)
+
+    loss = torch.mean(loss)
+
+    assert loss.ndim == 0
 
     return loss
 
@@ -115,3 +96,29 @@ def validate(model, valloader):
     val_loss = running_loss / len(valloader.dataset)
 
     return val_loss
+
+from Q5 import VAE
+
+if __name__ == "__main__":
+
+    for distribution in ["bernoulli", "categorical"]:
+
+        print(f"\nTesting {distribution}")
+
+        model = VAE(16, 256, distribution)
+
+        if distribution == "bernoulli":
+            x = torch.randint(0, 2, (32, 1, 28, 28)).float()
+        else:
+            x = torch.rand(32, 1, 28, 28)
+
+        probabilities, mu, logvar = model(x)
+
+        loss = ELBO_loss(x, probabilities, mu, logvar, distribution)
+
+        print("Final loss:", loss.item())
+        print("Final shape:", loss.shape)
+
+        loss.backward()
+
+        print("Backpropagation successful")
