@@ -1,7 +1,11 @@
 import numpy as np
 from torch import nn
 
-class BernoulliHead:
+class BernoulliHead(nn.Module):
+    values_per_pixel = 784
+
+    def forward(self, x):
+        return nn.Sigmoid(x)
 
 
 class CatergoricalHead:
