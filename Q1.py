@@ -27,8 +27,8 @@ class Decoder(nn.Module):
                                      nn.ReLU(),
                                      nn.Linear(hidden_dim, self.head.values_per_pixel * IMAGE_SIDE * IMAGE_SIDE))
 
-    def logits(self, x):
+    def logits(self, z):
         return self.f_theta(x).reshape(-1, self.head.values_per_pixel, IMAGE_SIDE, IMAGE_SIDE)
 
-    def forward(self, x):
+    def forward(self, z):
         return self.head(self.logits(x))
