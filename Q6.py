@@ -10,6 +10,7 @@ def ELBO_loss(x, distribution, mu, logvar):
     """Calculates the negative EBLO loss"""
     #reconstruction loss formula
     log_probability = distribution.log_prob(x)
+    log_probability = torch.flatten(log_probability, start_dim=1)
     r_loss = -torch.sum(log_probability, dim=1)
     
     #KL divergence
