@@ -1,11 +1,10 @@
 import torch
-import torch.nn as nn
-import matplotlib.pyplot as plt
-
 from tqdm import trange
-from Q4 import kl
 
-def ELBO_loss(x, probabilities, mu, logvar, distribution):
+from Q5 import VAE
+
+
+def ELBO_loss(x, probabilities, kl_loss, distribution):
     """Calculate the negative ELBO loss."""
 
     # reconstruction loss
@@ -19,10 +18,8 @@ def ELBO_loss(x, probabilities, mu, logvar, distribution):
         targets = targets.reshape(probabilities.shape[:-1])
         log_probability = decoder_distribution.log_prob(targets)
 
-    
-    log_probability = torch.flatten(log_probability, start_dim=1) # remove channels dimension
+    log_probability = torch.flatten(log_probability, start_dim=1)  # remove channels dimension
     r_loss = -torch.sum(log_probability, dim=1)
-    kl_loss = kl(mu, logvar)
 
     # check loss dimensions
     assert r_loss.shape == (x.size(0),)
@@ -58,7 +55,7 @@ def train(model, optimizer, trainloader, valloader, epochs):
 
             optimizer.zero_grad()
             probabilities, mu, logvar = model(x)
-            loss = ELBO_loss(x, probabilities, mu, logvar, distribution)
+            loss = ELBO_loss(x, probabilities, model.kl_to_prior(mu, logvar), distribution)
             loss.backward()
             optimizer.step()
 
@@ -89,7 +86,7 @@ def validate(model, valloader):
         x = x.to(device)
 
         probabilities, mu, logvar = model(x)
-        loss = ELBO_loss(x, probabilities, mu, logvar, distribution)
+        loss = ELBO_loss(x, probabilities, model.kl_to_prior(mu, logvar), distribution)
 
         running_loss += loss.item() * x.size(0)
 
@@ -97,7 +94,6 @@ def validate(model, valloader):
 
     return val_loss
 
-from Q5 import VAE
 
 if __name__ == "__main__":
 
@@ -114,7 +110,7 @@ if __name__ == "__main__":
 
         probabilities, mu, logvar = model(x)
 
-        loss = ELBO_loss(x, probabilities, mu, logvar, distribution)
+        loss = ELBO_loss(x, probabilities, model.kl_to_prior(mu, logvar), distribution)
 
         print("Final loss:", loss.item())
         print("Final shape:", loss.shape)
