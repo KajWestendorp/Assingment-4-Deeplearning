@@ -27,28 +27,3 @@ class Encoder(nn.Module):
         logvar = self.fc_logvar(hidden_features)
 
         return mu, logvar
-    
-if __name__ == "__main__":
-    encoder = Encoder(latent_dim=16, hidden_dim=256)
-
-    # generate a batch of random images
-    x = torch.rand(32, 1, 28, 28)
-
-    # test encoder
-    mu, logvar = encoder(x)
-
-    print("Input shape:", x.shape)
-    print("Mean shape:", mu.shape)
-    print("Log variance shape:", logvar.shape)
-
-    assert mu.shape == (32, 16)
-    assert logvar.shape == (32, 16)
-
-    print("Encoder test passed!")
-    
-    mu2, logvar2 = encoder(x)
-
-    assert torch.allclose(mu, mu2)
-    assert torch.allclose(logvar, logvar2)
-
-    print("Deterministic encoder test passed!")

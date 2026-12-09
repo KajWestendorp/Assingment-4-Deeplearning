@@ -11,7 +11,7 @@ def sample(mu, logvar):
     
     # reparameterization trick
     z = mu + std * epsilon
-
+    
     return z
 
 def kl(mu, logvar):
