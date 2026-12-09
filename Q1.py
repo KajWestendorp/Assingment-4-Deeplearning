@@ -17,32 +17,20 @@ LATENT_DIM = 16
 HIDDEN_DIM = 256
 
 
-def two_layer_network(latent_dim, hidden_dim, output_size):
-    return nn.Sequential(nn.Linear(latent_dim, hidden_dim),
-                         nn.ReLU(),
-                         nn.Linear(hidden_dim, output_size))
-
-
-class BernoulliDecoder(nn.Module):
-    def __init__(self, latent_dim, hidden_dim):
+class Decoder(nn.Module):
+    def __init__(self, latent_dim, hidden_dim, distribution):
         super().__init__()
-        self.network = two_layer_network(latent_dim, hidden_dim, PIXEL_COUNT)
+        self.distribution = distribution
+        values_per_pixel = 1 if distribution == "bernoulli" else GREY_LEVELS
+        self.network = nn.Sequential(nn.Linear(latent_dim, hidden_dim),
+                                     nn.ReLU(),
+                                     nn.Linear(hidden_dim, PIXEL_COUNT * values_per_pixel))
 
     def forward(self, z):
-        logits = self.network(z).reshape(-1, *IMAGE_SHAPE)
-        return torch.sigmoid(logits)
-
-
-class CategoricalDecoder(nn.Module):
-
-    def __init__(self, latent_dim, hidden_dim):
-        super().__init__()
-        self.network = two_layer_network(latent_dim, hidden_dim, PIXEL_COUNT * GREY_LEVELS)
-
-    def forward(self, z):
-
-        logits = self.network(z).reshape(-1, *IMAGE_SHAPE, GREY_LEVELS)
-        return torch.softmax(logits, dim=-1)
+        logits = self.network(z)
+        if self.distribution == "bernoulli":
+            return torch.sigmoid(logits.reshape(-1, *IMAGE_SHAPE))
+        return torch.softmax(logits.reshape(-1, *IMAGE_SHAPE, GREY_LEVELS), dim=-1)
 
 
 def sample_bernoulli(probabilities):
@@ -62,8 +50,8 @@ def plot_samples(axis, images, title):
 
 if __name__ == "__main__":
     torch.manual_seed(SEED)
-    bernoulli_decoder = BernoulliDecoder(LATENT_DIM, HIDDEN_DIM)
-    categorical_decoder = CategoricalDecoder(LATENT_DIM, HIDDEN_DIM)
+    bernoulli_decoder = Decoder(LATENT_DIM, HIDDEN_DIM, "bernoulli")
+    categorical_decoder = Decoder(LATENT_DIM, HIDDEN_DIM, "categorical")
 
     with torch.no_grad():
         z = torch.randn(SAMPLE_COUNT, LATENT_DIM)
