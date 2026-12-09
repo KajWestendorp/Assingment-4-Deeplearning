@@ -32,14 +32,23 @@ from tqdm import trange
 from Q4 import kl
 
 
-def ELBO_loss(x, distribution, mu, logvar):
+def ELBO_loss(x, probabilities, mu, logvar, distribution):
     """Calculate the negative ELBO loss."""
 
     # reconstruction loss
-    log_probability = distribution.log_prob(x)
-    log_probability = torch.flatten(log_probability, start_dim=1)
-    r_loss = -torch.sum(log_probability, dim=1)
+    if distribution == "bernoulli":
+        decoder_distribution = torch.distributions.Bernoulli(probs=probabilities)
+        log_probability = decoder_distribution.log_prob(x.reshape_as(probabilities))
 
+    elif distribution == "categorical":
+        decoder_distribution = torch.distributions.Categorical(probs=probabilities)
+        targets = (x * 255).round().long()
+        targets = targets.reshape(probabilities.shape[:-1])
+        log_probability = decoder_distribution.log_prob(targets)
+
+    
+    log_probability = torch.flatten(log_probability, start_dim=1) # remove channels dimension
+    r_loss = -torch.sum(log_probability, dim=1)
     # KL divergence
     kl_loss = kl(mu, logvar)
 
@@ -53,6 +62,7 @@ def train(model, optimizer, trainloader, valloader, epochs):
     """Train and validate the VAE."""
 
     device = next(model.parameters()).device
+    distribution = model.decoder.distribution
 
     losses = []
     val_losses = []
@@ -66,8 +76,8 @@ def train(model, optimizer, trainloader, valloader, epochs):
             x = x.to(device)
 
             optimizer.zero_grad()
-            distribution, mu, logvar = model(x, return_latent=True)
-            loss = ELBO_loss(x, distribution, mu, logvar)
+            probabilities, mu, logvar = model(x)
+            loss = ELBO_loss(x, probabilities, mu, logvar, distribution)
             loss.backward()
             optimizer.step()
 
@@ -88,8 +98,8 @@ def train(model, optimizer, trainloader, valloader, epochs):
 @torch.no_grad()
 def validate(model, valloader):
     """Calculate the validation loss of the VAE."""
-
     device = next(model.parameters()).device
+    distribution = model.decoder.distribution
 
     model.eval()
     running_loss = 0.0
@@ -97,8 +107,8 @@ def validate(model, valloader):
     for x, _ in valloader:
         x = x.to(device)
 
-        distribution, mu, logvar = model(x, return_latent=True)
-        loss = ELBO_loss(x, distribution, mu, logvar)
+        probabilities, mu, logvar = model(x)
+        loss = ELBO_loss(x, probabilities, mu, logvar, distribution)
 
         running_loss += loss.item() * x.size(0)
 
