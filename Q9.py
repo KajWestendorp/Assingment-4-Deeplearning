@@ -65,13 +65,13 @@ def plot_classes(axis, means, labels):
     axis.set(xlabel="z1", ylabel="z2", aspect="equal")
 
 
-def plot_prior(axis, mean, L):
+def plot_prior(axis, mean, L, color):
     """Draw the prior N(mean, L L^T) as contours at 1, 2 and 3 standard deviations."""
     angles = np.linspace(0, 2 * np.pi, 200)
     circle = np.stack([np.cos(angles), np.sin(angles)], axis=1)
     for radius in [1, 2, 3]:
         contour = mean + radius * circle @ L.T
-        axis.plot(contour[:, 0], contour[:, 1], "k--", linewidth=0.8)
+        axis.plot(contour[:, 0], contour[:, 1], "--", color=color, linewidth=0.8)
 
 
 def plot_images(axis, means, images):
@@ -142,7 +142,8 @@ if __name__ == "__main__":
 
     figure, axis = plt.subplots(figsize=(7, 6))
     plot_classes(axis, means, labels)
-    plot_prior(axis, prior_mean, L)
+    plot_prior(axis, np.zeros(2), np.eye(2), "grey")
+    plot_prior(axis, prior_mean, L, "black")
     figure.savefig("plots/q9_latent_scatter.png", bbox_inches="tight", dpi=150)
 
     figure, axis = plt.subplots(figsize=(8, 8))
