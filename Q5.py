@@ -26,10 +26,13 @@ class VAE(nn.Module):
     def kl_to_prior(self, mu, logvar):
         return kl(mu, logvar)
 
+    def sample_prior(self, count):
+        device = next(self.parameters()).device
+        return torch.randn(count, self.latent_dim, device=device)
+
     def sample_images_from_dist(self, num_of_pics):
         with torch.no_grad():
-            device = next(self.parameters()).device
-            z = torch.randn(num_of_pics, self.latent_dim, device=device)
+            z = self.sample_prior(num_of_pics)
             probabilities = self.decoder(z)
 
             if self.decoder.distribution == "bernoulli":
