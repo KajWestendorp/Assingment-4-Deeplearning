@@ -9,6 +9,7 @@ from torch import nn
 from Q5 import VAE
 from Q6 import ELBO_loss, train, validate
 from data import mnist_loaders
+from sample_progress import SampleProgress
 
 DEVICE = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
 SEEDS = [0, 1, 2]
@@ -32,13 +33,15 @@ def loss_terms(model, loader):
     return reconstruction_sum / n, kl_sum / n
 
 
-def train_vae(model_class, latent_dim, distribution, seed):
+def train_vae(model_class, latent_dim, distribution, seed, on_epoch=None):
     torch.manual_seed(seed)
     model = model_class(latent_dim, 256, distribution).to(DEVICE)
     optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
     train_loader, validation_loader, test_loader = mnist_loaders(distribution, BATCH_SIZE, seed)
 
-    train_losses, validation_losses = train(model, optimizer, train_loader, validation_loader, EPOCHS)
+    train_losses, validation_losses = train(
+        model, optimizer, train_loader, validation_loader, EPOCHS, on_epoch=on_epoch
+    )
     test_loss = validate(model, test_loader)
     test_re, test_kl = loss_terms(model, test_loader)
     print(f"{distribution}, seed {seed}: train {train_losses[-1]:.2f}, validation {validation_losses[-1]:.2f}, "
@@ -113,7 +116,13 @@ class GaussianPriorVAE(VAE):
 
 if __name__ == "__main__":
     Path("plots").mkdir(exist_ok=True)
-    runs = [train_vae(GaussianPriorVAE, 2, "bernoulli", seed) for seed in SEEDS]
+    sample_progress = SampleProgress()
+    runs = []
+    for seed in SEEDS:
+        # Use seed 0 for the plots so they match the Q8 run
+        on_epoch = sample_progress.capture if seed == SEEDS[0] else None
+        runs.append(train_vae(GaussianPriorVAE, 2, "bernoulli", seed, on_epoch=on_epoch))
+    sample_progress.save("plots/q9_sample_progress.png", "Q9 · 2D VAE with learned Gaussian prior")
     models, _, val_losses, test_losses, test_res, test_kls = zip(*runs)
     final_vals = [v[-1] for v in val_losses]
     print(f"2D learned prior over seeds: val {np.mean(final_vals):.2f} ± {np.std(final_vals, ddof=1):.2f}, "
