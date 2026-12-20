@@ -5,6 +5,7 @@ from Q1 import plot_samples
 from Q5 import VAE
 from Q9 import BATCH_SIZE, DEVICE, train_vae
 from data import mnist_loaders
+from sample_progress import SampleProgress
 
 
 def plot_losses(train_losses, validation_losses):
@@ -62,9 +63,13 @@ if __name__ == "__main__":
     latent_dim = 16
     seed = 0
 
-    model, train_losses, validation_losses, _, _, _ = train_vae(VAE, latent_dim, distribution, seed)
+    sample_progress = SampleProgress()
+    model, train_losses, validation_losses, _, _, _ = train_vae(
+        VAE, latent_dim, distribution, seed, on_epoch=sample_progress.capture
+    )
     _, _, test_loader = mnist_loaders(distribution, BATCH_SIZE, seed)
 
     plot_losses(train_losses, validation_losses)
     plot_reconstructions(model, test_loader)
     generate_samples(model)
+    sample_progress.save("plots/q7_sample_progress.png", "Q7 · 16D VAE")

@@ -36,7 +36,7 @@ def ELBO_loss(x, probabilities, kl_loss, distribution):
     return loss
 
 
-def train(model, optimizer, trainloader, valloader, epochs):
+def train(model, optimizer, trainloader, valloader, epochs, on_epoch=None):
     """Train and validate the VAE."""
 
     device = next(model.parameters()).device
@@ -44,6 +44,10 @@ def train(model, optimizer, trainloader, valloader, epochs):
 
     losses = []
     val_losses = []
+
+    # Epoch 0 lets us see what the model generates before any training
+    if on_epoch is not None:
+        on_epoch(model, 0)
 
     progress = trange(epochs, desc="Training", unit="epoch")
     for epoch, _ in enumerate(progress, start=1):
@@ -63,6 +67,9 @@ def train(model, optimizer, trainloader, valloader, epochs):
 
         losses.append(running_loss / len(trainloader.dataset))
         val_losses.append(validate(model, valloader))
+
+        if on_epoch is not None:
+            on_epoch(model, epoch)
 
         progress.set_postfix(
             loss=f"{losses[-1]:.3f}",
