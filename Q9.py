@@ -50,6 +50,14 @@ def train_vae(model_class, latent_dim, distribution, seed, on_epoch=None):
     return model, train_losses, validation_losses, test_loss, test_re, test_kl
 
 
+def print_run_summary(prior_name, runs):
+    _, _, validation_losses, test_losses, test_res, test_kls = zip(*runs)
+    final_vals = [losses[-1] for losses in validation_losses]
+    print(f"2D {prior_name} prior over seeds: val {np.mean(final_vals):.2f} ± {np.std(final_vals, ddof=1):.2f}, "
+          f"test {np.mean(test_losses):.2f} ± {np.std(test_losses, ddof=1):.2f} "
+          f"(RE {np.mean(test_res):.2f}, KL {np.mean(test_kls):.2f})")
+
+
 @torch.no_grad()
 def encode_test_set(model):
     _, _, test_loader = mnist_loaders("bernoulli", BATCH_SIZE, seed=0)
@@ -123,11 +131,8 @@ if __name__ == "__main__":
         on_epoch = sample_progress.capture if seed == SEEDS[0] else None
         runs.append(train_vae(GaussianPriorVAE, 2, "bernoulli", seed, on_epoch=on_epoch))
     sample_progress.save("plots/q9_sample_progress.png", "Q9 · 2D VAE with learned Gaussian prior")
-    models, _, val_losses, test_losses, test_res, test_kls = zip(*runs)
-    final_vals = [v[-1] for v in val_losses]
-    print(f"2D learned prior over seeds: val {np.mean(final_vals):.2f} ± {np.std(final_vals, ddof=1):.2f}, "
-          f"test {np.mean(test_losses):.2f} ± {np.std(test_losses, ddof=1):.2f} "
-          f"(RE {np.mean(test_res):.2f}, KL {np.mean(test_kls):.2f})")
+    print_run_summary("learned", runs)
+    models = [run[0] for run in runs]
 
     for model in models:
         L = model.prior_L().detach().cpu().numpy()

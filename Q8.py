@@ -3,7 +3,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 
 from Q5 import VAE
-from Q9 import encode_test_set, plot_classes, plot_images, train_vae
+from Q9 import SEEDS, encode_test_set, plot_classes, plot_images, print_run_summary, train_vae
 from sample_progress import SampleProgress
 
 
@@ -11,11 +11,15 @@ if __name__ == "__main__":
     plot_dir = Path("plots")
     plot_dir.mkdir(exist_ok=True)
 
-    # Keep the standard normal prior and give each digit two latent coordinates
     sample_progress = SampleProgress()
-    model, *_ = train_vae(
-        VAE, latent_dim=2, distribution="bernoulli", seed=0, on_epoch=sample_progress.capture
-    )
+    runs = []
+    for seed in SEEDS:
+        # Train on all three seeds and use seed 0 for the figures
+        on_epoch = sample_progress.capture if seed == SEEDS[0] else None
+        runs.append(train_vae(VAE, 2, "bernoulli", seed, on_epoch=on_epoch))
+
+    print_run_summary("standard normal", runs)
+    model = runs[0][0]
     sample_progress.save(plot_dir / "q8_sample_progress.png", "Q8 · 2D VAE with standard normal prior")
 
     # Use the encoder means so each test image gets a fixed spot in both plots
