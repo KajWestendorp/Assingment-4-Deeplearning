@@ -43,3 +43,28 @@ def plot_reconstructions(model, test_loader):
 
     figure.savefig("plots/q7_reconstructions.png", bbox_inches="tight", dpi=150)
     plt.close(figure)
+    
+@torch.no_grad()
+def generate_samples(model):
+    model.eval()
+    samples = model.sample_images_from_dist(16)
+
+    figure, axis = plt.subplots(figsize=(6, 6))
+    plot_samples(axis, samples.cpu(), "Generated samples")
+    figure.savefig("plots/q7_samples.png", bbox_inches="tight", dpi=150)
+    plt.close(figure)
+
+
+if __name__ == "__main__":
+    Path("plots").mkdir(exist_ok=True)
+
+    distribution = "bernoulli"
+    latent_dim = 16
+    seed = 0
+
+    model, train_losses, validation_losses, _, _, _ = train_vae(VAE, latent_dim, distribution, seed)
+    _, _, test_loader = mnist_loaders(distribution, BATCH_SIZE, seed)
+
+    plot_losses(train_losses, validation_losses)
+    plot_reconstructions(model, test_loader)
+    generate_samples(model)
